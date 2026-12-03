@@ -1,0 +1,144 @@
+{
+  "map": "de_vertigo",
+  "coordinateSpace": 1024,
+  "points": [
+    {
+      "id": "APlatform",
+      "x": 637.54,
+      "y": 812.34,
+      "level": "upper"
+    },
+    {
+      "id": "ARamp",
+      "x": 641.33,
+      "y": 718.64,
+      "level": "upper"
+    },
+    {
+      "id": "BPlatform",
+      "x": 420.56,
+      "y": 315.19,
+      "level": "upper"
+    },
+    {
+      "id": "BackDoor",
+      "x": 628.74,
+      "y": 371.61,
+      "level": "upper"
+    },
+    {
+      "id": "BackofA",
+      "x": 698.57,
+      "y": 409.09,
+      "level": "upper"
+    },
+    {
+      "id": "BackofB",
+      "x": 419.94,
+      "y": 233.98,
+      "level": "upper"
+    },
+    {
+      "id": "BombsiteA",
+      "x": 711.58,
+      "y": 641.33,
+      "level": "upper"
+    },
+    {
+      "id": "BombsiteB",
+      "x": 223.95,
+      "y": 300.34,
+      "level": "upper"
+    },
+    {
+      "id": "Bridge",
+      "x": 513.23,
+      "y": 471.96,
+      "level": "lower"
+    },
+    {
+      "id": "CTSpawn",
+      "x": 517.84,
+      "y": 262.14,
+      "level": "upper"
+    },
+    {
+      "id": "Connector",
+      "x": 368.84,
+      "y": 518.45,
+      "level": "lower"
+    },
+    {
+      "id": "Crane",
+      "x": 676.04,
+      "y": 709.22,
+      "level": "upper"
+    },
+    {
+      "id": "Elevator",
+      "x": 581.02,
+      "y": 491.52,
+      "level": "upper"
+    },
+    {
+      "id": "LadderBottom",
+      "x": 458.55,
+      "y": 602.52,
+      "level": "lower"
+    },
+    {
+      "id": "LadderTop",
+      "x": 457.42,
+      "y": 620.03,
+      "level": "upper"
+    },
+    {
+      "id": "Mid",
+      "x": 373.86,
+      "y": 395.47,
+      "level": "upper"
+    },
+    {
+      "id": "Pit",
+      "x": 199.99,
+      "y": 463.77,
+      "level": "lower"
+    },
+    {
+      "id": "Scaffolding",
+      "x": 550.3,
+      "y": 637.75,
+      "level": "lower"
+    },
+    {
+      "id": "Side",
+      "x": 531.25,
+      "y": 638.67,
+      "level": "upper"
+    },
+    {
+      "id": "TCorridorUp",
+      "x": 361.06,
+      "y": 534.53,
+      "level": "upper"
+    },
+    {
+      "id": "TSpawn",
+      "x": 282.32,
+      "y": 695.09,
+      "level": "upper"
+    },
+    {
+      "id": "TopofMid",
+      "x": 522.75,
+      "y": 400.08,
+      "level": "upper"
+    },
+    {
+      "id": "Tunnels",
+      "x": 325.43,
+      "y": 548.25,
+      "level": "lower"
+    }
+  ]
+}
