@@ -18,7 +18,14 @@ test('Vertigo appears under callouts, with searchable names and both radar floor
   await page.getByPlaceholder(/Найти:/).fill('мост');
   await expect(page.getByRole('heading', { name: 'Названия · 1' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Раскидки Vertigo/ })).toHaveCount(0);
+  await page.locator('.co-row').getByRole('button', { name: 'Мост', exact: true }).click();
+  await expect(page.locator('.co-focus')).toContainText('Мост');
+  await page.getByRole('button', { name: 'Снять выделение' }).click();
+  await expect(page.locator('.co-focus')).toHaveCount(0);
   await page.getByPlaceholder(/Найти:/).fill('');
+  await page.locator('.co-row').getByRole('button', { name: 'Рампа A', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Верхний уровень' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.co-focus')).toContainText('Рампа A');
   await page.getByRole('link', { name: 'Mirage', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Коллауты Mirage' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Раскидки Mirage/ })).toBeVisible();

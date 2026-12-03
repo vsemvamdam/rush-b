@@ -71,3 +71,33 @@
 .r3d-cap span { color: #b9f5c8; }
 .r3d-tex { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; pointer-events: none; white-space: nowrap; }
 .r3d-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Map landmarks use the same per-callout colors as the list and zone grids. */
+.co-landmark { cursor: pointer; transition: opacity 120ms ease-out; }
+.co-landmark:focus-visible { outline: none; }
+.co-landmark:focus-visible circle { stroke: #fff; stroke-opacity: 1; }
+.co-floor-badge, .co-focus {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  max-width: calc(100% - 76px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  padding: 7px 10px;
+  color: #e6e9ef;
+  background: #101318e8;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.co-floor-badge { top: 12px; pointer-events: none; }
+.co-floor-badge span { color: #acb6c6; font-variant-numeric: tabular-nums; }
+.co-focus { bottom: 12px; }
+.co-focus .co-swatch { margin-top: 0; }
+.co-focus button { background: transparent; border: 0; min-width: 32px; min-height: 32px; color: inherit; }
+.co-name-button { background: transparent; border: 0; padding: 4px 0; min-height: 36px; text-align: left; font-weight: 650; color: inherit; }
+.co-level { opacity: .7; }
+.co-level.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .co-landmark { transition: none; } }
