@@ -3,10 +3,10 @@ import { usePanZoom } from '../lib/panzoom';
 import { Spinner } from '../components/ui';
 import { useAsync } from '../lib/hooks';
 import { href } from '../lib/router';
-import { loadGrid, placeName, prettyPlace, useCalloutLang, useNames, type PlaceName } from '../lib/callouts';
+import { loadGrid, loadLandmarks, placeName, prettyPlace, useCalloutLang, useNames, type PlaceName } from '../lib/callouts';
 import '../styles/nades.css';
 
-type MapInfo = { id: string; name: string; pos_x: number; pos_y: number; scale: number; radar: string; active?: boolean; lower?: { z_max: number; radar: string } };
+type MapInfo = { id: string; name: string; pos_x: number; pos_y: number; scale: number; radar: string; active?: boolean; callouts?: 'landmarks'; lower?: { z_max: number; radar: string } };
 
 const hue = (s: string) => {
   let h = 0;
@@ -16,7 +16,7 @@ const hue = (s: string) => {
 const CONF: Record<string, string> = { high: '', medium: 'средняя уверенность', low: 'мало источников' };
 
 export default function Callouts({ map }: { map?: string }) {
-  const maps = useAsync(() => fetch(import.meta.env.BASE_URL + 'data/nades/maps.json').then((r) => r.json()).then((j) => (j.maps as MapInfo[]).filter((m) => m.active)), []);
+  const maps = useAsync(() => fetch(import.meta.env.BASE_URL + 'data/nades/maps.json').then((r) => r.json()).then((j) => (j.maps as MapInfo[]).filter((m) => m.active || m.callouts)), []);
   if (maps.loading) return <Spinner />;
   const list = maps.data || [];
   const m = list.find((x) => x.id === map) || list.find((x) => x.id === 'de_mirage') || list[0];
@@ -25,13 +25,16 @@ export default function Callouts({ map }: { map?: string }) {
 }
 
 function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
-  const grid = useAsync(() => loadGrid(m.id), [m.id]);
+  const markerMode = m.callouts === 'landmarks';
+  const grid = useAsync(() => markerMode ? Promise.resolve(null) : loadGrid(m.id), [m.id, markerMode]);
+  const points = useAsync(() => markerMode ? loadLandmarks(m.id) : Promise.resolve([]), [m.id, markerMode]);
   const names = useNames();
   const [lang, setLang] = useCalloutLang();
   const [zones, setZones] = useState(true);
   const [labels, setLabels] = useState(true);
   const [lower, setLower] = useState(false);
   const [hover, setHover] = useState('');
+  const [chosen, setChosen] = useState('');
   const [q, setQ] = useState('');
   const g = grid.data;
   const info = names?.[m.id];
@@ -39,10 +42,10 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
   const project = (x: number, y: number) => ({ px: (x - m.pos_x) / m.scale, py: (m.pos_y - y) / m.scale });
 
   const places = useMemo(() => {
-    const ids = new Set<string>([...(g ? Object.keys(g.centers) : []), ...(info ? Object.keys(info.places) : [])]);
+    const ids = new Set<string>([...(points.data || []).map((p) => p.id), ...(g ? Object.keys(g.centers) : []), ...(info ? Object.keys(info.places) : [])]);
     return [...ids].map((id) => ({ id, p: info?.places[id] as PlaceName | undefined, c: g?.centers[id] }))
       .sort((a, b) => placeName(names, m.id, a.id, 'en').localeCompare(placeName(names, m.id, b.id, 'en')));
-  }, [g, info, names, m.id]);
+  }, [g, info, names, m.id, points.data]);
   const extras = useMemo(() => {
     const by = new Map<string, NonNullable<typeof info>['extra']>();
     for (const e of info?.extra || []) {
@@ -59,6 +62,21 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
     const hay = [id, p?.en, p?.en_community, p?.ru, p?.ru_game, ...(p?.ru_alt || []), ...(extras.get(id) || []).flatMap((e) => [e.en, e.ru, ...(e.ru_alt || [])])].join(' ').toLowerCase().replace(/ё/g, 'е');
     return hay.includes(nq);
   };
+  const floor = lower ? 'lower' : 'upper';
+  const floorPoints = (points.data || []).filter((p) => p.level === floor);
+  const target = hover || chosen;
+  const visibleTarget = floorPoints.some((p) => p.id === target) ? target : '';
+  const shown = floorPoints.find((p) => p.id === chosen);
+  const focusPoint = (id: string) => {
+    const point = points.data?.find((p) => p.id === id);
+    if (!point) return;
+    if (point.level !== floor) { setLower(point.level === 'lower'); pz.reset(); }
+    setChosen(chosen === id && point.level === floor ? '' : id);
+  };
+  const changeFloor = (next: boolean) => {
+    setLower(next); setHover(''); setChosen('');
+    if (markerMode && next !== lower) pz.reset();
+  };
   const cellPx = g ? g.cell / m.scale : 0;
   const pz = usePanZoom(1024, 6);
   const ls = 1 / Math.pow(pz.k, 0.6);
@@ -68,7 +86,9 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
       <div className="row between">
         <div className="stack" style={{ gap: 4 }}>
           <h1>Коллауты {m.name}</h1>
-          <p className="muted small" style={{ maxWidth: 760 }}>Два варианта: <b>английские</b> названия, как в игре и у профи, и <b>русские</b> — как говорят в русскоязычных командах. Зоны на радаре построены по реальным позициям игроков из про-демок с официальным названием места, которое показывает игра.</p>
+          <p className="muted small" style={{ maxWidth: 760 }}>{markerMode
+            ? <>Названия из игры на английском и русские варианты. Переключайте этажи, чтобы увидеть точки на радаре.</>
+            : <>Два варианта: <b>английские</b> названия, как в игре и у профи, и <b>русские</b> — как говорят в русскоязычных командах. Зоны на радаре построены по реальным позициям игроков из про-демок с официальным названием места, которое показывает игра.</>}</p>
         </div>
         <div className="row" style={{ gap: 6 }}>
           {maps.map((x) => <a key={x.id} className={'chip' + (x.id === m.id ? ' on' : '')} href={href(`/callouts/${x.id}`)}>{x.name}</a>)}
@@ -81,17 +101,21 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
         </div>
         {m.lower && (
           <div className="seg">
-            <button className={!lower ? 'on' : ''} onClick={() => setLower(false)}>Верхний уровень</button>
-            <button className={lower ? 'on' : ''} onClick={() => setLower(true)}>Нижний уровень</button>
+            <button className={!lower ? 'on' : ''} aria-pressed={!lower} onClick={() => changeFloor(false)}>Верхний уровень</button>
+            <button className={lower ? 'on' : ''} aria-pressed={lower} onClick={() => changeFloor(true)}>Нижний уровень</button>
           </div>
         )}
-        <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={zones} onChange={(e) => setZones(e.target.checked)} /> зоны</label>
+        <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={zones} onChange={(e) => setZones(e.target.checked)} /> {markerMode ? 'точки' : 'зоны'}</label>
         <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> подписи</label>
         <input className="input small" placeholder="Найти: окно, шорт, Window…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
-        <a className="link small" href={href(`/nades/${m.id}`)} style={{ marginLeft: 'auto' }}>Раскидки {m.name} →</a>
+        {m.active && <a className="link small" href={href(`/nades/${m.id}`)} style={{ marginLeft: 'auto' }}>Раскидки {m.name} →</a>}
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.2fr) minmax(320px, 1fr)', alignItems: 'start' }}>
         <div className="card nd-radar" style={{ position: 'sticky', top: 76 }}>
+          {markerMode && <div className="co-floor-badge">
+            <b>{lower ? 'Нижний уровень' : 'Верхний уровень'}</b>
+            {!!floorPoints.length && <span>{floorPoints.length} точек</span>}
+          </div>}
           <div className="nd-zoom">
             <button className="btn small icon" onClick={() => pz.zoomBy(1.6)} aria-label="Приблизить" title="Приблизить (колесо мыши, щипок)">+</button>
             <button className="btn small icon" onClick={() => pz.zoomBy(1 / 1.6)} aria-label="Отдалить" title="Отдалить">−</button>
@@ -99,6 +123,29 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
           </div>
           <svg ref={pz.ref} viewBox={pz.viewBox} style={{ width: '100%', display: 'block', touchAction: pz.touchAction, aspectRatio: '1 / 1', cursor: pz.k > 1.01 ? 'grab' : undefined }} {...pz.handlers} onMouseLeave={() => setHover('')}>
             <image href={lower && m.lower ? m.lower.radar : m.radar} x="0" y="0" width="1024" height="1024" />
+            {markerMode && (zones || labels) && floorPoints.map((p) => {
+              const on = visibleTarget === p.id || (nq && match(p.id));
+              const dim = (visibleTarget && visibleTarget !== p.id) || (nq && !match(p.id));
+              const name = placeName(names, m.id, p.id, lang);
+              const color = `hsl(${hue(p.id)} 75% 59%)`;
+              // Crane and A Ramp are close together on the default overview.
+              const sideLabel = m.id === 'de_vertigo' && p.id === 'Crane';
+              return <g key={p.id} data-callout-point={p.id} className="co-landmark" opacity={on ? 1 : dim ? 0.3 : 1}
+                role="button" aria-label={name} aria-pressed={chosen === p.id} tabIndex={0}
+                onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover('')}
+                onFocus={() => setHover(p.id)} onBlur={() => setHover('')}
+                onClick={() => focusPoint(p.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusPoint(p.id); } }}>
+                <circle cx={p.x} cy={p.y} r={14 * ls} fill="transparent" />
+                {zones && <>
+                  <circle cx={p.x} cy={p.y} r={(on ? 19 : 14) * ls} fill={color} fillOpacity={on ? 0.28 : 0.15}
+                    stroke={color} strokeOpacity={on ? 0.75 : 0.42} strokeWidth={2 * ls} />
+                  <circle cx={p.x} cy={p.y} r={(on ? 7 : 5) * ls} fill={color} stroke="#111" strokeWidth={2 * ls}><title>{name}</title></circle>
+                </>}
+                {labels && <text x={p.x + (sideLabel ? 10 * ls : 0)} y={p.y - (on ? 22 : 17) * ls} className="nd-callout" textAnchor={sideLabel ? 'start' : 'middle'}
+                  style={{ fontSize: (on ? 19 : 15) * ls, strokeWidth: 4 * ls }}>{name}</text>}
+              </g>;
+            })}
             {g && zones && g.cells.map(([cx, cy, cz, ni], i) => {
               const id = g.names[ni];
               if (!levelOk((cz + 0.5) * g.cell)) return null;
@@ -117,20 +164,30 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
               );
             })}
           </svg>
-          {!g?.cells.length && !grid.loading && <div className="notice" style={{ margin: 10 }}>Зоны для {m.name} появятся, когда в базу попадут про-демки этой карты — сейчас идёт разбор архива.</div>}
+          {shown && <div className="co-focus" aria-live="polite">
+            <span className="co-swatch" style={{ background: `hsl(${hue(shown.id)} 70% 55%)` }} />
+            <strong>{placeName(names, m.id, shown.id, lang)}</strong>
+            <button type="button" className="link" aria-label="Снять выделение" onClick={() => setChosen('')}>×</button>
+          </div>}
+          {!markerMode && !g?.cells.length && !grid.loading && <div className="notice" style={{ margin: 10 }}>Зоны для {m.name} появятся, когда в базу попадут про-демки этой карты — сейчас идёт разбор архива.</div>}
+          {markerMode && !points.loading && !points.data?.length && <div className="notice" style={{ margin: 10 }}>Не удалось загрузить точки {m.name}.</div>}
         </div>
         <div className="card">
-          <div className="card-head"><h3>Названия · {places.filter((x) => match(x.id)).length}</h3><span className="tiny muted">наведите на зону на радаре</span></div>
+          <div className="card-head"><h3>Названия · {places.filter((x) => match(x.id)).length}</h3><span className="tiny muted">{markerMode ? 'нажмите название, чтобы найти на радаре' : 'наведите на зону на радаре'}</span></div>
           <div className="stack" style={{ gap: 0 }}>
             {places.filter((x) => match(x.id)).map(({ id, p }) => {
               const ex = extras.get(id) || [];
               const en = p?.en_community || p?.en || prettyPlace(id);
+              const point = points.data?.find((item) => item.id === id);
               return (
-                <div key={id} className="co-row" onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover('')} style={{ background: hover === id ? 'var(--surface-2)' : undefined }}>
+                <div key={id} className="co-row" onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover('')} style={{ background: target === id ? 'var(--surface-2)' : undefined }}>
                   <span className="co-swatch" style={{ background: `hsl(${hue(id)} 70% 55%)` }} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="row between" style={{ gap: 8 }}>
-                      <b>{lang === 'ru' ? p?.ru || en : en}</b>
+                      {point
+                        ? <button type="button" className="link co-name-button" aria-pressed={chosen === id} onClick={() => focusPoint(id)}>{lang === 'ru' ? p?.ru || en : en}</button>
+                        : <b>{lang === 'ru' ? p?.ru || en : en}</b>}
+                      {point && <span className={'badge co-level' + (point.level === floor ? ' on' : '')}>{point.level === 'lower' ? 'Нижний' : 'Верхний'}</span>}
                       {p?.confidence && CONF[p.confidence] && <span className="badge" title="Насколько уверенно название подтверждено источниками">{CONF[p.confidence]}</span>}
                     </div>
                     <div className="small muted">
@@ -158,7 +215,9 @@ function MapCallouts({ m, maps }: { m: MapInfo; maps: MapInfo[] }) {
       </div>
       <div className="card pad stack small">
         <h3>Откуда названия</h3>
-        <p className="muted">Зоны и английские названия — официальные места из игры (то, что показывается в чате и на HUD), их положение — по позициям игроков в турнирных демках{g?.demos ? ` (${g.demos} карт)` : ''}. Мелкие точки внутри зон (ящики, углы) перечислены под зоной. Русские варианты собраны по русскоязычным гайдам и статьям; где источник один, стоит пометка «мало источников».</p>
+        <p className="muted">{markerMode
+          ? <>Точки Vertigo соответствуют названиям из файлов CS2; положение сверено с извлечением CSDB. Русские подписи — варианты для ориентира. Цветных зон по позициям из демок для этой карты пока нет.</>
+          : <>Зоны и английские названия — официальные места из игры (то, что показывается в чате и на HUD), их положение — по позициям игроков в турнирных демках{g?.demos ? ` (${g.demos} карт)` : ''}. Мелкие точки внутри зон (ящики, углы) перечислены под зоной. Русские варианты собраны по русскоязычным гайдам и статьям; где источник один, стоит пометка «мало источников».</>}</p>
         {info?.sources?.length ? (
           <details>
             <summary className="link">Источники для {m.name} ({info.sources.length})</summary>

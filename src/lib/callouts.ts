@@ -24,6 +24,25 @@ export function loadGrid(map: string): Promise<CalloutGrid | null> {
   return p;
 }
 
+export type CalloutLandmark = { id: string; x: number; y: number; level: 'upper' | 'lower' };
+// Markers are normalized to the radar's 1024 × 1024 image, not inferred demo zones.
+const landmarks = new Map<string, Promise<CalloutLandmark[]>>();
+export function loadLandmarks(map: string): Promise<CalloutLandmark[]> {
+  let pending = landmarks.get(map);
+  if (!pending) {
+    pending = fetch(BASE + map + '-landmarks.json').then(async (r) => {
+      if (!r.ok) return [];
+      const data = await r.json();
+      if (data.map !== map || data.coordinateSpace !== 1024 || !Array.isArray(data.points)) return [];
+      return data.points.filter((p: CalloutLandmark) => p && typeof p.id === 'string'
+        && (p.level === 'upper' || p.level === 'lower') && Number.isFinite(p.x) && Number.isFinite(p.y)
+        && p.x >= 0 && p.x <= 1024 && p.y >= 0 && p.y <= 1024);
+    }).catch(() => []);
+    landmarks.set(map, pending);
+  }
+  return pending;
+}
+
 const SPECIAL: Record<string, string> = {
   CTSpawn: 'CT Spawn', TSpawn: 'T Spawn', BombsiteA: 'A Site', BombsiteB: 'B Site', BombsiteC: 'C Site',
   TopofMid: 'Top of Mid', SnipersNest: "Sniper's Nest", TRamp: 'T Ramp', CTRamp: 'CT Ramp',

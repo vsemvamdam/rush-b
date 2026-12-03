@@ -63,6 +63,7 @@
     },
     {
       "id": "de_vertigo", "name": "Vertigo", "active": false,
+      "callouts": "landmarks",
       "pos_x": -3168, "pos_y": 1762, "scale": 4.0,
       "radar": "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/radars/de_vertigo_radar_psd.png",
       "lower": {

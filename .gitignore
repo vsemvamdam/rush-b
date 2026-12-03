@@ -12,6 +12,7 @@ tests/.crosshair-lib.bundle.mjs
 __pycache__/
 public/data/nades/x/
 public/data/callouts/de_*.json
+!public/data/callouts/de_*-landmarks.json
 public/data/players/
 # generated in CI (tools/teams/build_teams.py, scripts/fetch-logos.mjs, build-items/rankings) — local test copies
 public/data/teams/
