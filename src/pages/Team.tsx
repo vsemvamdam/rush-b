@@ -10,7 +10,7 @@ import '../styles/team.css';
    matches since 2021 + titles — public/data/teams/<slug>.json (tools/teams/build_teams.py, Liquipedia pages)
    location, founded, staff, links — public/data/teams/info.json (scripts/fetch-logos.mjs, Liquipedia infobox)
    world rank + roster — rankings.json (Valve Regional Standings); player stats — players/index.json (our demos)
-   next match — esports.json (esports-data branch, updated every 20 min)
+   next match — esports.json (esports-data branch, scheduled every 10 min)
    news — t/<slug>.json in the news-data branch (scripts/fetch-news.mjs, every 20 min) */
 
 type MatchRow = [number, string, number, number, [string, number, number][], string, string, string, number | null, number | null];

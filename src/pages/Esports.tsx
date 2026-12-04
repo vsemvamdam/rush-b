@@ -272,7 +272,7 @@ export default function Esports() {
               Цены рынка предсказаний: <a className="link" href="https://polymarket.com" target="_blank" rel="noreferrer">Polymarket</a> (публичный API).
               {op?.key && <> Коэффициенты букмекеров: <a className="link" href="https://oddspapi.io" target="_blank" rel="noreferrer">OddsPapi</a>.</>}
             </p>
-            <p className="faint tiny">Расписание обновляется каждые 20 минут, страница подтягивает свежие данные сама.</p>
+            <p className="faint tiny">Сбор расписания запланирован каждые 10 минут. При задержках показано последнее доступное обновление.</p>
           </div>
         </aside>
       </div>
