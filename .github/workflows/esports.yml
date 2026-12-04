@@ -6,7 +6,7 @@ name: Матчи и коэффициенты
 # по адресу raw.githubusercontent.com/<репозиторий>/esports-data/esports.json без пересборки Pages.
 on:
   schedule:
-    - cron: '4,24,44 * * * *'   # каждые 20 минут (Liquipedia: 1 parse-запрос за запуск)
+    - cron: '4,14,24,34,44,54 * * * *'   # цель: каждые 10 минут, не на границе часа
   push:
     branches: [main, esports]
     paths:

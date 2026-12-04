@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/* Data: JSON built by scripts/fetch-esports.mjs in GitHub Actions every ~20 min and force-pushed to the
+/* Data: JSON built by scripts/fetch-esports.mjs in GitHub Actions on a 10-minute schedule and force-pushed to the
    orphan branch esports-data — the static site reads it at runtime, Pages is not rebuilt. */
 const SOURCES = [
   import.meta.env.VITE_ESPORTS_URL as string | undefined,
